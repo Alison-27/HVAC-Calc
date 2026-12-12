@@ -34,6 +34,7 @@
   // ── 預設流程 ──
   const DEF = {
     season: 'summer', sys: 'mau', flow: 35000, alt: 0,
+    show: { conn: true, sat: true, adp: false, both: false },
     oa: { summer: { t: 35, rh: 75 }, winter: { t: 8, rh: 60 } },
     ra: { t: 24, rh: 55, ratio: 30 }, // AHU 回風
     supply: { t: 23, rh: 51 },
@@ -51,10 +52,25 @@
   const $ = id => document.getElementById(id);
   const P = () => Patm(PSY.alt || 0);
 
+  // 製程線 + 狀態點標記（faint = 另一季淡色）
+  function drawProcess(pts, faint) {
+    let s = '';
+    if (PSY.show.conn) for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], col = (TYPE[b.type] || ['', '#8a93a8'])[1];
+      s += `<line x1="${xT(a.t).toFixed(1)}" y1="${yW(a.W * 1000).toFixed(1)}" x2="${xT(b.t).toFixed(1)}" y2="${yW(b.W * 1000).toFixed(1)}" stroke="${col}" stroke-width="${faint ? 1.4 : 2.5}" stroke-linecap="round"${faint ? ' stroke-dasharray="4 3" opacity="0.45"' : ''}/>`;
+    }
+    pts.forEach((pt, i) => {
+      const x = xT(pt.t), y = yW(pt.W * 1000), col = (TYPE[pt.type] || ['', '#9d5cf0'])[1];
+      if (faint) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${col}" opacity="0.45"/>`;
+      else s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" class="pc-ptn">${i + 1}</text>`;
+    });
+    return s;
+  }
   // 計算所有狀態點序列（含起點）
-  function points() {
+  function points(season) {
+    season = season || PSY.season;
     const p = P();
-    const oa = PSY.oa[PSY.season];
+    const oa = PSY.oa[season];
     let start;
     if (PSY.sys === 'ahu') {
       const so = state(oa.t, oa.rh, p), sr = state(PSY.ra.t, PSY.ra.rh, p), f = (PSY.ra.ratio || 0) / 100;
@@ -92,19 +108,24 @@
       const tl = rh === 80 ? 26 : 40; const wl = Wfromrh(tl, rh, p) * 1000; if (wl <= VB.Wmax) s += `<text x="${xT(tl) + 2}" y="${yW(wl) - 2}" class="pc-rhlab">${rh}%</text>`;
     });
     // 飽和線
-    let d = '', st = false;
-    for (let t = 0; t <= 45; t += 0.5) { const w = Wsat(t, p) * 1000; if (w > VB.Wmax) break; d += (st ? 'L' : 'M') + xT(t).toFixed(1) + ',' + yW(w).toFixed(1) + ' '; st = true; }
-    s += `<path d="${d}" class="pc-sat"/>`;
-    // 製程線 + 狀態點
-    const pts = points();
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], col = (TYPE[b.type] || ['', '#8a93a8'])[1];
-      s += `<line x1="${xT(a.t).toFixed(1)}" y1="${yW(a.W * 1000).toFixed(1)}" x2="${xT(b.t).toFixed(1)}" y2="${yW(b.W * 1000).toFixed(1)}" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/>`;
+    if (PSY.show.sat) {
+      let d = '', st = false;
+      for (let t = 0; t <= 45; t += 0.5) { const w = Wsat(t, p) * 1000; if (w > VB.Wmax) break; d += (st ? 'L' : 'M') + xT(t).toFixed(1) + ',' + yW(w).toFixed(1) + ' '; st = true; }
+      s += `<path d="${d}" class="pc-sat"/>`;
     }
-    pts.forEach((pt, i) => {
-      const x = xT(pt.t), y = yW(pt.W * 1000), col = (TYPE[pt.type] || ['', '#9d5cf0'])[1];
-      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${col}"/><text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" class="pc-ptn">${i + 1}</text>`;
-    });
+    // 另一季製程（夏冬兩線）
+    if (PSY.show.both) s += drawProcess(points(PSY.season === 'summer' ? 'winter' : 'summer'), true);
+    // 當前季製程線 + 狀態點
+    const pts = points();
+    s += drawProcess(pts, false);
+    // ADP（頂點盤管離風於飽和線的露點）
+    if (PSY.show.adp) {
+      let ci = 0; for (let i = 1; i < pts.length; i++) if (pts[i].h < pts[ci].h) ci = i;
+      let lo = 0, hi = pts[ci].t, adp = hi;
+      for (let k = 0; k < 40; k++) { adp = (lo + hi) / 2; if (Wsat(adp, p) > pts[ci].W) hi = adp; else lo = adp; }
+      const x = xT(adp), y = yW(Wsat(adp, p) * 1000);
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="none" stroke="var(--amber)" stroke-width="1.6"/><line x1="${xT(pts[ci].t).toFixed(1)}" y1="${yW(pts[ci].W * 1000).toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3 2"/><text x="${(x - 4).toFixed(1)}" y="${(y - 6).toFixed(1)}" class="pc-rhlab" style="fill:var(--amber)">ADP ${adp.toFixed(1)}°</text>`;
+    }
     s += `<text x="${(VB.x0 + VB.x1) / 2}" y="${VB.y1 + 34}" class="pc-axttl">乾球溫度 DB (℃)</text>`;
     s += `<text x="${VB.x1 + 30}" y="${(VB.y0 + VB.y1) / 2}" class="pc-axttl" transform="rotate(90 ${VB.x1 + 30},${(VB.y0 + VB.y1) / 2})">濕度比 W (g/kg)</text>`;
     s += '</svg>';
@@ -134,43 +155,48 @@
 
   // ── 渲染 ──
   function render() {
-    if (!$('pc-chart-box')) return;
+    if (!$('pc-svg-wrap')) return;
     const L = loads();
-    $('pc-chart-box').innerHTML = chartSVG();
-    // 儀表
+    $('pc-svg-wrap').innerHTML = chartSVG();
+    // 負荷指標（右上橫條）
     const tile = (lbl, val, unit, cls) => `<div class="pc-tile ${cls || ''}"><span class="pc-tile-lbl">${lbl}</span><b>${val}<small> ${unit}</small></b></div>`;
     $('pc-dash').innerHTML =
-      tile('總冷負荷 (全熱)', L.coolT.toFixed(1), 'kW', 'c') +
+      tile('總冷負荷', L.coolT.toFixed(1), 'kW', 'c') +
       tile('顯熱', L.coolS.toFixed(1), 'kW') +
       tile('潛熱', L.coolL.toFixed(1), 'kW') +
       tile('除濕量', Math.max(0, L.dehum).toFixed(0), 'kg/h', 'w') +
       tile('再熱負荷', L.heat.toFixed(1), 'kW', 'h') +
-      tile('送風狀態', L.sup.t.toFixed(1) + '° / ' + L.sup.rh.toFixed(0) + '%', '', 's');
-    // 狀態點表
-    const rows = L.pts.map((pt, i) => {
-      const col = (TYPE[pt.type] || ['', '#9d5cf0'])[1];
-      const editable = i > 0; // 起點(OA/混合)由設計條件決定
-      const st = editable ? PSY.stages[i - 1] : null;
-      const nameCell = editable
-        ? `<input class="pc-in pc-name" value="${st.name}" oninput="psyName(${i - 1},this.value)">`
-        : `<span class="pc-ptname">${pt.name}</span>`;
-      const tCell = editable
-        ? `<input class="pc-in pc-num" type="number" step="0.5" value="${st.t}" oninput="psySet(${i - 1},'t',this.value)">`
-        : pt.t.toFixed(1);
-      const rhCell = editable
-        ? `<input class="pc-in pc-num" type="number" step="1" value="${st.rh}" oninput="psySet(${i - 1},'rh',this.value)">`
-        : pt.rh.toFixed(0);
-      const typeSel = editable
-        ? `<select class="pc-in pc-sel" onchange="psySet(${i - 1},'type',this.value)">${Object.keys(TYPE).filter(k => k !== 'mix').map(k => `<option value="${k}"${k === st.type ? ' selected' : ''}>${TYPE[k][0]}</option>`).join('')}</select>`
-        : '—';
-      const del = editable ? `<button class="pc-del" onclick="psyDel(${i - 1})">✕</button>` : '';
-      return `<tr><td><span class="pc-dot" style="background:${col}">${i + 1}</span></td><td>${nameCell}</td><td>${tCell}</td><td>${rhCell}</td>
-        <td class="pc-mono">${(pt.W * 1000).toFixed(2)}</td><td class="pc-mono">${pt.h.toFixed(1)}</td><td>${typeSel}</td><td>${del}</td></tr>`;
+      tile('送風狀態', L.sup.t.toFixed(1) + '°/' + L.sup.rh.toFixed(0) + '%', '', 's');
+    // 狀態點清單（浮貼圖表左上，可編輯）
+    $('pc-ov-title').textContent = (PSY.season === 'summer' ? '夏季' : '冬季') + ' · 狀態點';
+    $('pc-ptlist').innerHTML = L.pts.map((pt, i) => {
+      const col = (TYPE[pt.type] || ['', '#9d5cf0'])[1], ed = i > 0, st = ed ? PSY.stages[i - 1] : null;
+      const nm = ed ? `<input class="pc-ov-in pc-ov-name" value="${st.name}" oninput="psyName(${i - 1},this.value)">` : `<span class="pc-ov-nm">${pt.name}</span>`;
+      const tt = ed ? `<input class="pc-ov-in pc-ov-n" type="number" step="0.5" value="${st.t}" oninput="psySet(${i - 1},'t',this.value)">` : `<span class="pc-ov-v">${pt.t.toFixed(1)}</span>`;
+      const rr = ed ? `<input class="pc-ov-in pc-ov-n" type="number" step="1" value="${st.rh}" oninput="psySet(${i - 1},'rh',this.value)">` : `<span class="pc-ov-v">${pt.rh.toFixed(0)}</span>`;
+      const ty = ed ? `<select class="pc-ov-in pc-ov-sel" onchange="psySet(${i - 1},'type',this.value)">${Object.keys(TYPE).filter(k => k !== 'mix').map(k => `<option value="${k}"${k === st.type ? ' selected' : ''}>${TYPE[k][0]}</option>`).join('')}</select>` : '';
+      const dl = ed ? `<button class="pc-ov-del" onclick="psyDel(${i - 1})">✕</button>` : '';
+      return `<div class="pc-ov-row"><span class="pc-dot" style="background:${col}">${i + 1}</span>${nm}<span class="pc-ov-dbrh">${tt}<small>℃</small>${rr}<small>%</small></span>${ty}${dl}</div>`;
     }).join('');
-    $('pc-ptbody').innerHTML = rows;
-    // 外氣/送風資訊
+    // 圖例
+    $('pc-legend').innerHTML = ['cool', 'wash', 'fan', 'heat'].map(k => `<span class="pc-lg"><i style="background:${TYPE[k][1]}"></i>${TYPE[k][0]}</span>`).join('');
+    // 可達成性
+    const notes = [];
+    for (let i = 1; i < L.pts.length; i++) {
+      if (L.pts[i].rh > 100.5) notes.push({ hard: 1, t: `${L.pts[i].name} 過飽和` });
+      else if (L.pts[i].rh > 99) notes.push({ hard: 0, t: `${L.pts[i].name} 接近飽和` });
+      if (L.pts[i].type === 'cool' && L.pts[i].t > L.pts[i - 1].t + 0.05) notes.push({ hard: 1, t: `${L.pts[i].name} 冷卻段升溫` });
+    }
+    const hard = notes.filter(n => n.hard).length;
+    const fe = $('pc-feas');
+    fe.className = 'pc-feas ' + (hard ? 'bad' : 'ok');
+    fe.textContent = (hard ? '✕ 需檢討' : '✓ 可達成') + (notes.length ? ` · ${notes.length} 項注意` : '');
+    fe.title = notes.map(n => n.t).join('；') || '流程合理';
+    // 讀數
     const p = P(), oa = PSY.oa[PSY.season], so = state(oa.t, oa.rh, p);
     $('pc-oa-info').innerHTML = `WB ${so.wb.toFixed(1)}℃ · DP ${so.dp.toFixed(1)}℃ · W ${(so.W * 1000).toFixed(2)} g/kg · h ${so.h.toFixed(1)} kJ/kg`;
+    const ss = state(L.sup.t, L.sup.rh, p);
+    $('pc-sup-info').innerHTML = `W ${(ss.W * 1000).toFixed(2)} g/kg · h ${ss.h.toFixed(1)} kJ/kg · WB ${ss.wb.toFixed(1)}℃`;
     $('pc-mda').textContent = L.m.toFixed(2);
     $('pc-patm').textContent = p.toFixed(2);
   }
@@ -190,6 +216,9 @@
   window.psyOA = (season, f, v) => { PSY.oa[season][f] = parseFloat(v) || 0; render(); };
   window.psyField = (f, v) => { PSY[f] = parseFloat(v) || 0; render(); };
   window.psyRA = (f, v) => { PSY.ra[f] = parseFloat(v) || 0; render(); };
+  window.psyShow = (k, v) => { PSY.show[k] = v; render(); };
+  // 送風目標 → 編輯最後一段（再熱/送風點）
+  window.psySup = (f, v) => { const st = PSY.stages[PSY.stages.length - 1]; if (st) { st[f] = parseFloat(v) || 0; render(); } };
 
   // ── 匯出 ──
   window.psyExportCSV = () => {
@@ -207,9 +236,8 @@
   };
 
   // ── 初始化 ──
-  document.addEventListener('DOMContentLoaded', () => {
-    if (!$('pc-chart-box')) return;
-    // 綁定設計輸入
+  function init() {
+    if (!$('pc-svg-wrap')) return;
     const bind = (id, fn) => { const e = $(id); if (e) e.addEventListener('input', fn); };
     bind('pc-flow', e => psyField('flow', e.target.value));
     bind('pc-alt', e => psyField('alt', e.target.value));
@@ -220,6 +248,11 @@
     bind('pc-ra-t', e => psyRA('t', e.target.value));
     bind('pc-ra-rh', e => psyRA('rh', e.target.value));
     bind('pc-ra-ratio', e => psyRA('ratio', e.target.value));
+    bind('pc-sup-t', e => psySup('t', e.target.value));
+    bind('pc-sup-rh', e => psySup('rh', e.target.value));
     render();
-  });
+  }
+  window.psyRender = render;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

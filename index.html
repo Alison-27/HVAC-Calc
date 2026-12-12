@@ -6,7 +6,7 @@
   <title>HVAC 空調計算資料庫</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=29" />
+  <link rel="stylesheet" href="style.css?v=30" />
   <script type="importmap">
   {
     "imports": {
@@ -998,20 +998,30 @@
     <!-- ── 空氣線圖（濕空氣線圖 / 空調箱空氣處理）── -->
     <section id="tab-psychart" class="tab-section">
       <div class="pc">
+        <!-- 頂列：標題（左）＋ 負荷指標（右） -->
         <div class="pc-top">
           <div class="pc-titlebar"><span data-zh="空氣線圖" data-en="Psychrometric Chart">空氣線圖</span><small>空調箱空氣處理流程 · ASHRAE Psychrometrics</small></div>
-          <div class="pc-tools">
-            <div class="pc-toggle">
-              <button class="pc-season on" data-s="summer" onclick="psySeason('summer')">夏季</button>
-              <button class="pc-season" data-s="winter" onclick="psySeason('winter')">冬季</button>
-            </div>
-            <div class="pc-toggle">
-              <button class="pc-sys on" data-s="mau" onclick="psySys('mau')">MAU 全外氣</button>
-              <button class="pc-sys" data-s="ahu" onclick="psySys('ahu')">AHU 回風混合</button>
-            </div>
-            <button class="pc-tbtn pc-exp" onclick="psyExportCSV()">⬇ Excel 匯出</button>
-          </div>
+          <div class="pc-metrics" id="pc-dash"></div>
         </div>
+        <!-- 控制列：夏/冬、MAU/AHU、可達成、顯示開關、匯出 -->
+        <div class="pc-ctrl">
+          <div class="pc-toggle">
+            <button class="pc-season on" data-s="summer" onclick="psySeason('summer')">夏季</button>
+            <button class="pc-season" data-s="winter" onclick="psySeason('winter')">冬季</button>
+          </div>
+          <div class="pc-toggle">
+            <button class="pc-sys on" data-s="mau" onclick="psySys('mau')">MAU 全外氣</button>
+            <button class="pc-sys" data-s="ahu" onclick="psySys('ahu')">AHU 回風混合</button>
+          </div>
+          <span class="pc-feas" id="pc-feas">—</span>
+          <span class="pc-ctrl-sp"></span>
+          <label class="pc-chk"><input type="checkbox" id="pc-chk-conn" checked onchange="psyShow('conn',this.checked)"> 連接線</label>
+          <label class="pc-chk"><input type="checkbox" id="pc-chk-sat" checked onchange="psyShow('sat',this.checked)"> 飽和線</label>
+          <label class="pc-chk"><input type="checkbox" id="pc-chk-adp" onchange="psyShow('adp',this.checked)"> ADP</label>
+          <label class="pc-chk"><input type="checkbox" id="pc-chk-both" onchange="psyShow('both',this.checked)"> 夏冬兩線</label>
+          <button class="pc-tbtn pc-exp" onclick="psyExportCSV()">⬇ Excel 匯出</button>
+        </div>
+        <!-- 主體：左輸入欄 ＋ 圖表（狀態點浮貼左上、圖例右下） -->
         <div class="pc-body">
           <div class="pc-left">
             <div class="pc-sec">
@@ -1033,13 +1043,21 @@
               <p class="pc-info" id="pc-oa-info">—</p>
             </div>
             <div class="pc-sec">
-              <div class="pc-sec-head"><h4 data-zh="處理流程狀態點" data-en="Process States">處理流程狀態點</h4><button class="pc-add" onclick="psyAdd()">＋ 新增段</button></div>
-              <table class="pc-pt"><thead><tr><th>#</th><th>名稱</th><th>DB℃</th><th>RH%</th><th>W</th><th>h</th><th>類型</th><th></th></tr></thead><tbody id="pc-ptbody"></tbody></table>
+              <h4 data-zh="送風目標" data-en="Supply Target">送風目標</h4>
+              <div class="pc-field"><label>送風乾球 DB (℃)</label><input class="pc-in pc-num" id="pc-sup-t" type="number" value="23"></div>
+              <div class="pc-field"><label>送風相對濕 RH (%)</label><input class="pc-in pc-num" id="pc-sup-rh" type="number" value="51"></div>
+              <p class="pc-info" id="pc-sup-info">—</p>
             </div>
           </div>
           <div class="pc-main">
-            <div class="pc-dash" id="pc-dash"></div>
-            <div class="pc-chart-box" id="pc-chart-box"></div>
+            <div class="pc-chart-box">
+              <div class="pc-overlay">
+                <div class="pc-ov-head"><span id="pc-ov-title">夏季 · 狀態點</span><button class="pc-add pc-add-sm" onclick="psyAdd()">＋ 新增段</button></div>
+                <div id="pc-ptlist"></div>
+              </div>
+              <div class="pc-legend" id="pc-legend"></div>
+              <div id="pc-svg-wrap"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -2400,7 +2418,7 @@
   <script src="app.js?v=26"></script>
   <script src="hydro.js?v=2"></script>
   <script src="presloss.js?v=1"></script>
-  <script src="psychart.js?v=1"></script>
+  <script src="psychart.js?v=2"></script>
   <script type="module" src="mau3d.js?v=6"></script>
   <link rel="stylesheet" href="dctwin.css?v=23">
   <script type="module" src="dctwin.js?v=23"></script>
