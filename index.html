@@ -6,7 +6,7 @@
   <title>HVAC 空調計算資料庫</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=26" />
+  <link rel="stylesheet" href="style.css?v=27" />
   <script type="importmap">
   {
     "imports": {
@@ -939,6 +939,57 @@
             <div id="bom-gauges"><!-- JS 產生 18#~26# 分級卡 --></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ── 系統壓損計算書 ── -->
+    <section id="tab-presloss" class="tab-section">
+      <div class="pl">
+        <div class="pl-top">
+          <div class="pl-titlebar"><span>系統壓損計算書</span><small>Pressure Loss Report · Darcy-Weisbach · Index Loop</small></div>
+          <div class="pl-tools">
+            <div class="pl-toggle">
+              <button class="pl-sys on" data-sys="air" onclick="plSetSys('air')">風系統</button>
+              <button class="pl-sys" data-sys="water" onclick="plSetSys('water')">水系統</button>
+            </div>
+            <button class="pl-tbtn" onclick="plGuide(true)">📖 設計指南</button>
+            <button class="pl-tbtn pl-exp" onclick="plExportCSV()">⬇ Excel 匯出</button>
+          </div>
+        </div>
+        <div class="pl-body">
+          <div class="pl-main">
+            <div class="pl-head">
+              <span class="pl-head-title">關鍵環路元件明細 <small id="pl-sys-lbl">AIR SYSTEM</small></span>
+              <span class="pl-rho" id="pl-rho-lbl">空氣密度 ρ = 1.204 kg/m³</span>
+              <span class="pl-add-btns">
+                <button class="pl-add pl-add-duct" onclick="plAdd('duct')">＋ 新增管段</button>
+                <button class="pl-add pl-add-fit" onclick="plAdd('fitting')">＋ 零件選用</button>
+                <button class="pl-add pl-add-eq" onclick="plAdd('equip')">＋ 設備壓損</button>
+              </span>
+            </div>
+            <div class="pl-table-wrap"><table class="pl-table" id="pl-table"></table></div>
+          </div>
+          <div class="pl-dash">
+            <div class="pl-dash-head">SUMMARY DASHBOARD</div>
+            <div class="pl-dash-row"><span>直管合計 H<sub>F</sub></span><b id="pl-hf">0.000</b></div>
+            <div class="pl-dash-row"><span>局部合計 H<sub>M</sub></span><b id="pl-hm">0.000</b></div>
+            <div class="pl-dash-row pl-amber"><span>設備定額 H<sub>E</sub></span><b id="pl-he">0.00</b></div>
+            <div class="pl-dash-sf">
+              <span>安全係數 (S.F.)</span>
+              <input type="number" id="pl-sf" value="1.1" min="1" max="1.5" step="0.05" oninput="plSetSF(this.value)">
+            </div>
+            <div class="pl-dash-total">
+              <span class="pl-total-lbl">系統總壓損 (ESP)</span>
+              <b id="pl-total">0 <small>Pa</small></b>
+              <span class="pl-total-sub" id="pl-total-sub">0 mmAq</span>
+            </div>
+            <p class="pl-dash-note">總壓損 = (H<sub>F</sub> + H<sub>M</sub>) × S.F. + H<sub>E</sub><br>作為風機 / 泵浦外部靜壓 (ESP) 選型依據。</p>
+          </div>
+        </div>
+      </div>
+      <!-- 設計指南 -->
+      <div class="pl-modal" id="pl-modal" hidden onclick="if(event.target===this)plGuide(false)">
+        <div class="pl-modal-card" id="pl-modal-body"></div>
       </div>
     </section>
 
@@ -2294,8 +2345,9 @@
     </div>
   </div>
 
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
   <script src="hydro.js?v=2"></script>
+  <script src="presloss.js?v=1"></script>
   <script type="module" src="mau3d.js?v=6"></script>
   <link rel="stylesheet" href="dctwin.css?v=23">
   <script type="module" src="dctwin.js?v=23"></script>
