@@ -6,7 +6,7 @@
   <title>HVAC 空調計算資料庫</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=29" />
   <script type="importmap">
   {
     "imports": {
@@ -66,7 +66,7 @@
           <div class="hub2-core-in">
             <span class="hub2-eyebrow">ENGINEERING · PLATFORM</span>
             <span class="hub2-title" data-zh="工程計算平台" data-en="Calc Platform">工程計算平台</span>
-            <span class="hub2-status"><i></i>8 SYSTEMS ONLINE</span>
+            <span class="hub2-status"><i></i>9 SYSTEMS ONLINE</span>
           </div>
         </div>
 
@@ -79,6 +79,7 @@
             <button class="hub2-card c-clean" onclick="openHub('clean')"><span class="hub2-bar"></span><span class="hub2-disc"><span class="hub2-ico">🏭</span></span><span class="hub2-name" data-zh="潔淨室空調" data-en="Cleanroom">潔淨室空調</span><span class="hub2-sub">CLEANROOM</span><span class="hub2-enter" data-zh="進入 →" data-en="Enter →">進入 →</span></button>
             <button class="hub2-card c-equip" onclick="openHub('equip')"><span class="hub2-bar"></span><span class="hub2-disc"><span class="hub2-ico">❄️</span></span><span class="hub2-name" data-zh="空調設備" data-en="Equipment">空調設備</span><span class="hub2-sub">EQUIPMENT</span><span class="hub2-enter" data-zh="進入 →" data-en="Enter →">進入 →</span></button>
             <button class="hub2-card c-presloss" onclick="openHub('presloss')"><span class="hub2-bar"></span><span class="hub2-disc"><span class="hub2-ico">📉</span></span><span class="hub2-name" data-zh="系統壓損計算書" data-en="Pressure Loss">系統壓損計算書</span><span class="hub2-sub">PRESSURE LOSS</span><span class="hub2-enter" data-zh="進入 →" data-en="Enter →">進入 →</span></button>
+            <button class="hub2-card c-psychart" onclick="openHub('psychart')"><span class="hub2-bar"></span><span class="hub2-disc"><span class="hub2-ico">📈</span></span><span class="hub2-name" data-zh="空氣線圖" data-en="Psychrometric">空氣線圖</span><span class="hub2-sub">PSYCHROMETRIC</span><span class="hub2-enter" data-zh="進入 →" data-en="Enter →">進入 →</span></button>
             <button class="hub2-card c-ai"    onclick="openHub('ai')"><span class="hub2-bar"></span><span class="hub2-disc"><span class="hub2-ico">🤖</span></span><span class="hub2-name" data-zh="AI Data Center" data-en="AI Data Center">AI Data Center</span><span class="hub2-sub">AI DATA CENTER</span><span class="hub2-enter" data-zh="進入 →" data-en="Enter →">進入 →</span></button>
             <button class="hub2-card c-conv"  onclick="openHub('conv')"><span class="hub2-bar"></span><span class="hub2-disc"><span class="hub2-ico">⚖️</span></span><span class="hub2-name" data-zh="公式換算" data-en="Converter">公式換算</span><span class="hub2-sub">CONVERTER</span><span class="hub2-enter" data-zh="進入 →" data-en="Enter →">進入 →</span></button>
           </div>
@@ -991,6 +992,56 @@
       <!-- 設計指南 -->
       <div class="pl-modal" id="pl-modal" hidden onclick="if(event.target===this)plGuide(false)">
         <div class="pl-modal-card" id="pl-modal-body"></div>
+      </div>
+    </section>
+
+    <!-- ── 空氣線圖（濕空氣線圖 / 空調箱空氣處理）── -->
+    <section id="tab-psychart" class="tab-section">
+      <div class="pc">
+        <div class="pc-top">
+          <div class="pc-titlebar"><span data-zh="空氣線圖" data-en="Psychrometric Chart">空氣線圖</span><small>空調箱空氣處理流程 · ASHRAE Psychrometrics</small></div>
+          <div class="pc-tools">
+            <div class="pc-toggle">
+              <button class="pc-season on" data-s="summer" onclick="psySeason('summer')">夏季</button>
+              <button class="pc-season" data-s="winter" onclick="psySeason('winter')">冬季</button>
+            </div>
+            <div class="pc-toggle">
+              <button class="pc-sys on" data-s="mau" onclick="psySys('mau')">MAU 全外氣</button>
+              <button class="pc-sys" data-s="ahu" onclick="psySys('ahu')">AHU 回風混合</button>
+            </div>
+            <button class="pc-tbtn pc-exp" onclick="psyExportCSV()">⬇ Excel 匯出</button>
+          </div>
+        </div>
+        <div class="pc-body">
+          <div class="pc-left">
+            <div class="pc-sec">
+              <h4 data-zh="系統與風量" data-en="System & Airflow">系統與風量</h4>
+              <div class="pc-field"><label>設計風量 (CMH)</label><input class="pc-in" id="pc-flow" type="number" value="35000"></div>
+              <div class="pc-field"><label>海拔高度 (m)</label><input class="pc-in" id="pc-alt" type="number" value="0"></div>
+              <div class="pc-field pc-ra-row" id="pc-ra-row" style="display:none">
+                <label>回風 DB/RH/比例</label>
+                <span class="pc-ra3"><input class="pc-in" id="pc-ra-t" type="number" value="24"><input class="pc-in" id="pc-ra-rh" type="number" value="55"><input class="pc-in" id="pc-ra-ratio" type="number" value="30"></span>
+              </div>
+              <p class="pc-info">乾空氣質量流 <b id="pc-mda">—</b> kg/s · 大氣壓力 <b id="pc-patm">—</b> kPa</p>
+            </div>
+            <div class="pc-sec">
+              <h4 data-zh="外氣設計條件" data-en="Outdoor Design">外氣設計條件</h4>
+              <div class="pc-oa2">
+                <div><span class="pc-oa-tag pc-sum">夏季</span><input class="pc-in pc-num" id="pc-oa-s-t" type="number" value="35"> ℃ <input class="pc-in pc-num" id="pc-oa-s-rh" type="number" value="75"> %</div>
+                <div><span class="pc-oa-tag pc-win">冬季</span><input class="pc-in pc-num" id="pc-oa-w-t" type="number" value="8"> ℃ <input class="pc-in pc-num" id="pc-oa-w-rh" type="number" value="60"> %</div>
+              </div>
+              <p class="pc-info" id="pc-oa-info">—</p>
+            </div>
+            <div class="pc-sec">
+              <div class="pc-sec-head"><h4 data-zh="處理流程狀態點" data-en="Process States">處理流程狀態點</h4><button class="pc-add" onclick="psyAdd()">＋ 新增段</button></div>
+              <table class="pc-pt"><thead><tr><th>#</th><th>名稱</th><th>DB℃</th><th>RH%</th><th>W</th><th>h</th><th>類型</th><th></th></tr></thead><tbody id="pc-ptbody"></tbody></table>
+            </div>
+          </div>
+          <div class="pc-main">
+            <div class="pc-dash" id="pc-dash"></div>
+            <div class="pc-chart-box" id="pc-chart-box"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -2346,9 +2397,10 @@
     </div>
   </div>
 
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=26"></script>
   <script src="hydro.js?v=2"></script>
   <script src="presloss.js?v=1"></script>
+  <script src="psychart.js?v=1"></script>
   <script type="module" src="mau3d.js?v=6"></script>
   <link rel="stylesheet" href="dctwin.css?v=23">
   <script type="module" src="dctwin.js?v=23"></script>
