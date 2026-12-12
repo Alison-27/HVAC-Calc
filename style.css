@@ -1919,6 +1919,7 @@ footer {
 .c-equip { --sat-c: #ba7517; --sat-glow: rgba(186,117,23,0.5); }
 .c-ai    { --sat-c: #639922; --sat-glow: rgba(99,153,34,0.5); }
 .c-conv  { --sat-c: #4a8aa0; --sat-glow: rgba(74,138,160,0.5); }
+.c-presloss { --sat-c: #9d5cf0; --sat-glow: rgba(157,92,240,0.5); }
 
 /* 導覽視窗 */
 .hub-modal { position: fixed; inset: 0; z-index: 200; background: rgba(4,7,14,0.72); backdrop-filter: blur(4px);

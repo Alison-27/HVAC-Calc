@@ -1902,7 +1902,9 @@ document.addEventListener('DOMContentLoaded', () => {
 // 細項格式：[中文, 英文, 分頁, 圖示]
 const HUB = {
   air:   { name: '空調風系統', en: 'Air System',     color: '#1d9e75', ico: '💨',
-           items: [['風量計算', 'Airflow', 'airflow', '💨'], ['風管尺寸計算', 'Duct Sizing', 'ductsize', '🌀'], ['風管鐵皮計算', 'Duct BOM', 'ductbom', '🔩'], ['系統壓損計算書', 'Pressure Loss Report', 'presloss', '📉']] },
+           items: [['風量計算', 'Airflow', 'airflow', '💨'], ['風管尺寸計算', 'Duct Sizing', 'ductsize', '🌀'], ['風管鐵皮計算', 'Duct BOM', 'ductbom', '🔩']] },
+  presloss: { name: '系統壓損計算書', en: 'Pressure Loss', color: '#9d5cf0', ico: '📉',
+           items: [['系統壓損計算書', 'Pressure Loss Report', 'presloss', '📉']] },
   water: { name: '空調水系統', en: 'Water System',   color: '#378add', ico: '💧',
            items: [['水量計算', 'Water Flow', 'waterflow', '💧'], ['冰水管路計算', 'Chilled Water Piping', 'chwpipe', '🧊']] },
   chilled: { name: '空調冰水系統', en: 'Chilled Water System', color: '#22b8cf', ico: '❄️',
