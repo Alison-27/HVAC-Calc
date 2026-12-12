@@ -6,7 +6,7 @@
   <title>HVAC 空調計算資料庫</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
   <script type="importmap">
   {
     "imports": {
@@ -998,66 +998,80 @@
     <!-- ── 空氣線圖（濕空氣線圖 / 空調箱空氣處理）── -->
     <section id="tab-psychart" class="tab-section">
       <div class="pc">
-        <!-- 頂列：標題（左）＋ 負荷指標（右） -->
+        <!-- 頂列：標題＋專案＋範本＋匯出 -->
         <div class="pc-top">
-          <div class="pc-titlebar"><span data-zh="空氣線圖" data-en="Psychrometric Chart">空氣線圖</span><small>空調箱空氣處理流程 · ASHRAE Psychrometrics</small></div>
-          <div class="pc-metrics" id="pc-dash"></div>
+          <div class="pc-titlebar"><span data-zh="空氣線圖" data-en="Psychrometric Chart">空氣線圖</span><small>空調箱處理過程・盤管負荷・水路核算</small></div>
+          <input class="pc-in pc-proj" id="pc-pname" placeholder="專案名稱" oninput="PSY.proj('name',this.value)">
+          <input class="pc-in pc-proj" id="pc-psub" placeholder="系統編號／備註（例：MAU-01）" oninput="PSY.proj('sub',this.value)">
+          <select class="pc-in pc-tplsel" id="pc-tpl"></select>
+          <button class="pc-tbtn pc-exp" onclick="PSY.exportCSV()">⬇ 匯出 Excel</button>
+          <input type="file" id="pc-epw" accept=".epw,.csv,text/plain" hidden>
         </div>
-        <!-- 控制列：夏/冬、MAU/AHU、可達成、顯示開關、匯出 -->
-        <div class="pc-ctrl">
-          <div class="pc-toggle">
-            <button class="pc-season on" data-s="summer" onclick="psySeason('summer')">夏季</button>
-            <button class="pc-season" data-s="winter" onclick="psySeason('winter')">冬季</button>
-          </div>
-          <div class="pc-toggle">
-            <button class="pc-sys on" data-s="mau" onclick="psySys('mau')">MAU 全外氣</button>
-            <button class="pc-sys" data-s="ahu" onclick="psySys('ahu')">AHU 回風混合</button>
-          </div>
-          <span class="pc-feas" id="pc-feas">—</span>
-          <span class="pc-ctrl-sp"></span>
-          <label class="pc-chk"><input type="checkbox" id="pc-chk-conn" checked onchange="psyShow('conn',this.checked)"> 連接線</label>
-          <label class="pc-chk"><input type="checkbox" id="pc-chk-sat" checked onchange="psyShow('sat',this.checked)"> 飽和線</label>
-          <label class="pc-chk"><input type="checkbox" id="pc-chk-adp" onchange="psyShow('adp',this.checked)"> ADP</label>
-          <label class="pc-chk"><input type="checkbox" id="pc-chk-both" onchange="psyShow('both',this.checked)"> 夏冬兩線</label>
-          <button class="pc-tbtn pc-exp" onclick="psyExportCSV()">⬇ Excel 匯出</button>
-        </div>
-        <!-- 主體：左輸入欄 ＋ 圖表（狀態點浮貼左上、圖例右下） -->
-        <div class="pc-body">
-          <div class="pc-left">
-            <div class="pc-sec">
-              <h4 data-zh="系統與風量" data-en="System & Airflow">系統與風量</h4>
-              <div class="pc-field"><label>設計風量 (CMH)</label><input class="pc-in" id="pc-flow" type="number" value="35000"></div>
-              <div class="pc-field"><label>海拔高度 (m)</label><input class="pc-in" id="pc-alt" type="number" value="0"></div>
-              <div class="pc-field pc-ra-row" id="pc-ra-row" style="display:none">
-                <label>回風 DB/RH/比例</label>
-                <span class="pc-ra3"><input class="pc-in" id="pc-ra-t" type="number" value="24"><input class="pc-in" id="pc-ra-rh" type="number" value="55"><input class="pc-in" id="pc-ra-ratio" type="number" value="30"></span>
-              </div>
-              <p class="pc-info">乾空氣質量流 <b id="pc-mda">—</b> kg/s · 大氣壓力 <b id="pc-patm">—</b> kPa</p>
-            </div>
-            <div class="pc-sec">
-              <h4 data-zh="外氣設計條件" data-en="Outdoor Design">外氣設計條件</h4>
-              <div class="pc-oa2">
-                <div><span class="pc-oa-tag pc-sum">夏季</span><input class="pc-in pc-num" id="pc-oa-s-t" type="number" value="35"> ℃ <input class="pc-in pc-num" id="pc-oa-s-rh" type="number" value="75"> %</div>
-                <div><span class="pc-oa-tag pc-win">冬季</span><input class="pc-in pc-num" id="pc-oa-w-t" type="number" value="8"> ℃ <input class="pc-in pc-num" id="pc-oa-w-rh" type="number" value="60"> %</div>
-              </div>
-              <p class="pc-info" id="pc-oa-info">—</p>
-            </div>
-            <div class="pc-sec">
-              <h4 data-zh="送風目標" data-en="Supply Target">送風目標</h4>
-              <div class="pc-field"><label>送風乾球 DB (℃)</label><input class="pc-in pc-num" id="pc-sup-t" type="number" value="23"></div>
-              <div class="pc-field"><label>送風相對濕 RH (%)</label><input class="pc-in pc-num" id="pc-sup-rh" type="number" value="51"></div>
-              <p class="pc-info" id="pc-sup-info">—</p>
-            </div>
-          </div>
+        <div class="pc-body" id="pc-body">
+          <!-- 左：輸入參數 -->
+          <aside class="pc-aside" id="pc-aside"></aside>
+          <!-- 右：線圖＋分析 -->
           <div class="pc-main">
-            <div class="pc-chart-box">
-              <div class="pc-overlay">
-                <div class="pc-ov-head"><span id="pc-ov-title">夏季 · 狀態點</span><button class="pc-add pc-add-sm" onclick="psyAdd()">＋ 新增段</button></div>
-                <div id="pc-ptlist"></div>
+            <div class="pc-card">
+              <div class="pc-ctrl">
+                <button class="pc-tbtn pc-expand" onclick="PSY.collapse(false)" title="展開輸入欄">» 輸入</button>
+                <div class="pc-toggle">
+                  <button class="pc-season on" data-s="summer" onclick="PSY.season('summer')">夏季</button>
+                  <button class="pc-season" data-s="winter" onclick="PSY.season('winter')">冬季</button>
+                </div>
+                <span class="pc-feas" id="pc-feas" onclick="PSY.tab('checks')" title="查看檢核清單">—</span>
+                <span class="pc-ctrl-sp"></span>
+                <div class="pc-metrics" id="pc-dash"></div>
               </div>
-              <div class="pc-legend" id="pc-legend"></div>
-              <div id="pc-svg-wrap"></div>
+              <div class="pc-warnbar" id="pc-warnbar"></div>
+              <div class="pc-chart-box">
+                <div class="pc-overlay">
+                  <div class="pc-ov-head"><span id="pc-ov-title">夏季・狀態點</span></div>
+                  <div id="pc-ptlist"></div>
+                </div>
+                <div class="pc-legend" id="pc-legend"></div>
+                <div id="pc-svg-wrap"></div>
+              </div>
+              <div class="pc-cfoot">
+                <span class="pc-hover" id="pc-hover"></span>
+                <span class="pc-patm" id="pc-patm"></span>
+                <span class="pc-ctrl-sp"></span>
+                <label class="pc-chk"><input type="checkbox" data-show="h" onchange="PSY.show('h',this.checked)"> 等焓線</label>
+                <label class="pc-chk"><input type="checkbox" data-show="wb" onchange="PSY.show('wb',this.checked)"> 濕球線</label>
+                <label class="pc-chk"><input type="checkbox" data-show="v" onchange="PSY.show('v',this.checked)"> 比容線</label>
+                <label class="pc-chk"><input type="checkbox" data-show="adp" onchange="PSY.show('adp',this.checked)"> ADP</label>
+                <label class="pc-chk"><input type="checkbox" data-show="other" onchange="PSY.show('other',this.checked)"> <span id="pc-other-lbl">冬季過程</span></label>
+              </div>
             </div>
+            <div class="pc-card">
+              <div class="pc-tabs">
+                <button data-tab="process" class="on" onclick="PSY.tab('process')">處理段</button>
+                <button data-tab="states" onclick="PSY.tab('states')">狀態點</button>
+                <button data-tab="water" onclick="PSY.tab('water')">水路與管徑</button>
+                <button data-tab="select" onclick="PSY.tab('select')">選型彙總（兩季取大）</button>
+                <button data-tab="annual" onclick="PSY.tab('annual')">全年能耗</button>
+                <button data-tab="checks" onclick="PSY.tab('checks')">檢核</button>
+              </div>
+              <div class="pc-panel" id="pc-panel"></div>
+            </div>
+            <details class="pc-card pc-method">
+              <summary>計算方法與假設</summary>
+              <h5>濕空氣性質（ASHRAE Handbook—Fundamentals Ch.1）</h5>
+              <p>飽和蒸氣壓採 Hyland–Wexler 式（0 °C 以下用冰面式）；含濕量 W = 0.621945·p<sub>w</sub>/(P−p<sub>w</sub>)；焓 h = 1.006t + W(2501 + 1.86t)；比容 v = 0.287042(t+273.15)(1+1.607858W)/P。濕球溫度依熱力濕球定義反解，露點由飽和蒸氣壓反解；海拔換算 P = 101.325(1 − 2.25577×10⁻⁵Z)<sup>5.2559</sup>。</p>
+              <h5>質量守恆</h5>
+              <p>乾空氣質量流率 ṁ 全程不變，由「風量基準」決定：送風機入口實際狀態（預設，因風機入口受上游處理影響而迭代求解）、第 1 點（外氣或混風）實際狀態，或標準空氣 1.2 kg/m³。各段迎風風速以該段入口比容計。AHU 混風：外氣比（體積）先換算為乾空氣質量比，再以焓與含濕量守恆求混風點。</p>
+              <h5>各處理段</h5>
+              <p><b>加熱盤管</b>：顯熱加熱、W 不變，入口已達設定則不作動。「依加濕需求重設」會求出讓下游循環水洗出口含濕量剛好等於送風目標的最低預熱溫度（設定值為上限），外氣夠濕時停機。熱水盤管檢核供水 &gt; 出風、回水 &gt; 入風。</p>
+              <p><b>冷卻盤管</b>：露點控制＝入口含濕量高於設定才除濕到設定點；溫度控制＝降到設定溫度、出口 RH 不超過設計基準上限；固定出口＝直接採用設定 DB/RH。負荷 Q = ṁ[(h₁−h₂) − (W₁−W₂)·4.186·t₂]（扣除凝結水焓）；ADP 為入口→出口直線延長與飽和線交點，旁通因子 BF = (t₂−ADP)/(t₁−ADP)。</p>
+              <p><b>盤管排數（ε-NTU）</b>：濕盤管用焓勢法（水側以水溫對應飽和空氣焓為勢，等效比熱 c<sub>s</sub> = Δh<sub>s</sub>/ΔT<sub>w</sub>）；乾盤管與熱水盤管用顯熱 ε-NTU。由逆流效率反求空氣側 NTU，排數 n = NTU ÷ (−ln BF₁ × φ)，BF₁ 為每排旁通因子（依 FPI 與迎風風速內插），φ 為水側／管壁熱阻折減。出口焓低於供水溫飽和焓、或入口焓低於回水溫飽和焓時判定熱交換夾點（水溫條件不足）。</p>
+              <p><b>水洗／噴淋</b>：出口 = 入口 + ε × (水溫飽和點 − 入口)；循環水時水溫 ≈ 入口濕球（絕熱加濕）；循環水量 = L/G × ṁ。<b>蒸汽加濕</b>：加濕至目標含濕量，加入焓 = ΔW × 2676 kJ/kg，產汽熱量以 15 °C 補給水計。<b>送風機</b>：軸功率 = Q·ΔP/η<sub>風機</sub>，電功率 = 軸功率/η<sub>馬達</sub>；馬達在氣流中時電功率全部成為空氣熱，否則只計軸功率。</p>
+              <h5>水量與管徑</h5>
+              <p>水量 = Q/(c<sub>p</sub>·ΔT)，c<sub>p</sub>、ρ、μ 依平均水溫；管徑取碳鋼 SCH40 中同時滿足流速上限與摩擦上限（Swamee–Jain，粗糙度 0.046 mm）的最小尺寸。</p>
+              <h5>全年能耗</h5>
+              <p>讀入 EPW 逐時乾球與露點，每小時以相同控制邏輯模擬：外氣 ≥ 換季溫度用「夏」設定，否則用「冬」；乾空氣流率固定為該季設計值（定風量）。耗電 = 冷卻量/冰水 COP + 熱水加熱/熱源 COP + 電熱 + 蒸汽/效率 + 風機電功率，並統計各段運轉時數、尖峰與超過選型的時數。</p>
+              <h5>限制</h5>
+              <p>盤管排數為初估（φ、旁通因子為經驗值），正式選型請以盤管廠商軟體確認；水洗效率為輸入值；未計漏風、管路得熱、加濕吸收距離與部分負載時的冷凍站效率變化。</p>
+            </details>
           </div>
         </div>
       </div>
@@ -2418,7 +2432,7 @@
   <script src="app.js?v=26"></script>
   <script src="hydro.js?v=2"></script>
   <script src="presloss.js?v=1"></script>
-  <script src="psychart.js?v=2"></script>
+  <script src="psychart.js?v=3"></script>
   <script type="module" src="mau3d.js?v=6"></script>
   <link rel="stylesheet" href="dctwin.css?v=23">
   <script type="module" src="dctwin.js?v=23"></script>
